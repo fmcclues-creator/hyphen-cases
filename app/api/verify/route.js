@@ -54,7 +54,7 @@ export async function POST(req) {
   if (!devices.includes(device)) {
     if (devices.length === 0 && row.uses >= row.max_uses) return Response.json({ ok: false, reason: "used" }, { headers: cors });
     // once the team has solved the case the code is spent: no new phones can join
-    const { data: gs } = await client.from("game_state").select("state").eq("code", norm).eq("game", row.game || "khalid").maybeSingle();
+    const { data: gs } = await client.from("game_state").select("state,updated_at").eq("code", norm).eq("game", row.game || "khalid").maybeSingle();
     if (gs?.state && Number(gs.state.done) > 0) return Response.json({ ok: false, reason: "finished", game: row.game, sibling: await sibling() }, { headers: cors });
     // and new phones can only join during the first JOIN_HOURS after the team pressed start.
     // codes.join_until overrides that deadline for one team — used to give a team longer
@@ -63,7 +63,16 @@ export async function POST(req) {
     const startedAt = Number(gs?.state?.start) || 0;
     const joinUntil = row.join_until ? new Date(row.join_until).getTime()
       : (startedAt ? startedAt + JOIN_HOURS * 3600e3 : 0);
-    if (joinUntil && Date.now() > joinUntil) return Response.json({ ok: false, reason: "late" }, { headers: cors });
+    if (joinUntil && Date.now() > joinUntil) {
+      // A "peek" is not a play: if the team's last save came within PEEK_MIN of pressing start
+      // (someone opened the code to check it works, then came back another day), the window
+      // does not count against them. Their real session starts now, so the window restarts too.
+      const PEEK_MIN = 5;
+      const lastSave = gs?.updated_at ? new Date(gs.updated_at).getTime() : 0;
+      const peeked = startedAt && lastSave && (lastSave - startedAt) < PEEK_MIN * 60e3;
+      if (!peeked) return Response.json({ ok: false, reason: "late" }, { headers: cors });
+      await client.from("codes").update({ join_until: new Date(Date.now() + JOIN_HOURS * 3600e3).toISOString() }).eq("code", norm);
+    }
     if (devices.length >= DEVICES) return Response.json({ ok: false, reason: "devices" }, { headers: cors });
     if (devices.length === 0) {
       activatedAt = new Date().toISOString();
