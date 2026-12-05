@@ -64,3 +64,11 @@ create table if not exists game_state (
   updated_at timestamptz default now(),
   primary key (code, game)
 );
+
+-- Push-notification subscriptions (web push). Filled by /api/push/subscribe once VAPID keys exist.
+create table if not exists public.push_subs (
+  endpoint text primary key, p256dh text not null, auth text not null,
+  game text, code text, device text, lang text default 'ar', standalone boolean default false, ua text,
+  created_at timestamptz default now(), updated_at timestamptz default now()
+);
+alter table public.push_subs enable row level security;

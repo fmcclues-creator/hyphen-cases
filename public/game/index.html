@@ -1876,7 +1876,7 @@ function savedPass(){try{const p=JSON.parse(localStorage.getItem('khalid_pass')|
 async function checkCode(code){const r=await fetch(STORE+'/api/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,device:deviceId()}),signal:(window.AbortSignal&&AbortSignal.timeout?AbortSignal.timeout(15000):undefined)});return r.json()}
 async function gate(){
   if(!GATE_ON)return true;
-  const m=(location.hash||'').match(/code=([A-Za-z0-9-]+)/);const fromUrl=m?m[1].toUpperCase():'';
+  const m=(location.hash||'').match(/code=([A-Za-z0-9-]+)/);{const dm=(location.hash||'').match(/dev=([A-Za-z0-9-]+)/);if(dm){try{localStorage.setItem('hyphen_dev',dm[1])}catch(e){}}}const fromUrl=m?m[1].toUpperCase():'';
   const sp=savedPass();
   if(sp&&(!fromUrl||fromUrl===sp.code))return true;
   if(fromUrl){ // code came from the store link: verify silently, no code screen unless it fails
@@ -2007,3 +2007,4 @@ const upd=()=>{const full=document.fullscreenElement||document.webkitFullscreenE
  const go=()=>{walk(document.body);obs.observe(document.body,{childList:true,subtree:true,characterData:true})};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()})();
 </script>
+<script src="/pwa.js" defer></script>

@@ -120,6 +120,7 @@ export default function RootLayout({ children }) {
         <MetaPixel />
         {children}
         <WhatsAppButton lang={lang} />
+        <script dangerouslySetInnerHTML={{ __html: "if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})" }} />
       </body>
     </html>
   );
